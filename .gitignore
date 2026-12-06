@@ -1,0 +1,46 @@
+*.iml
+.gradle/
+.idea/
+.DS_Store
+.cxx/
+local.properties
+*.hprof
+
+# Go binaries
+server/axon
+server/axon.exe
+server/axon-linux-*
+server/axon-macos-*
+server/axon-windows-*
+server/build/
+*.test
+*.out
+
+# Android build
+android/build/
+android/app/build/
+android/.kotlin/
+android/captures/
+android/.externalNativeBuild/
+android/app/release/
+
+# OS
+*.exe
+*.dll
+*.so
+*.dylib
+.vscode/dist/
+build/
+.vscode
+# Patch residue and debug artifacts
+*.oaQFx6k
+*.orig
+*.rej
+server/axon-server
+# 本地运维/驱动（不入库）
+drivers/
+*.log
+
+# 控制台运行时与本地安装包（不入库）
+desktop-console/runtime/
+desktop-console/apk/

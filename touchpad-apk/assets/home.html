@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Junlira 触控板</title>
+<style>
+  :root{
+    --bg:#0a0f1c; --bg2:#0d1427; --card:rgba(255,255,255,.05); --card2:rgba(255,255,255,.08);
+    --line:rgba(255,255,255,.09); --text:#e9eef9; --muted:#8b96ab; --muted2:#5d6a80;
+    --accent:#22D3EE; --accent2:#A78BFA; --ok:#34d399; --danger:#f87171;
+  }
+  body.th-black{
+    --bg:#000; --bg2:#000; --card:#101013; --card2:#18181c;
+    --line:#242428; --text:#f2f2f4; --muted:#8c8c93; --muted2:#5a5a61;
+    --accent:#f5f5f7; --accent2:#cfcfd6; background:#000;
+  }
+  body.th-black .device{background:var(--card);box-shadow:0 18px 45px rgba(0,0,0,.6)}
+  body.th-black .device::before{display:none}
+  body.th-black .connect,body.th-black .btn.primary,body.th-black .switch.on{
+    background:linear-gradient(135deg,#f5f5f7,#cfcfd6);color:#0a0a0a;box-shadow:0 10px 26px rgba(255,255,255,.10)}
+  body.th-black .logo{background:transparent}
+  body.th-black .qq{border-color:var(--line);background:var(--card)}
+  body.th-light{
+    --bg:#f4f6fa; --bg2:#eef1f7; --card:#ffffff; --card2:#f1f4f9;
+    --line:rgba(15,23,42,.10); --text:#0f172a; --muted:#64748b; --muted2:#94a3b8;
+    background:radial-gradient(120% 90% at 50% -10%, #ffffff 0%, #f4f6fa 60%, #eef1f7 100%);
+  }
+  body.th-light .device{box-shadow:0 18px 45px rgba(15,23,42,.10)}
+  body.th-light .connect{color:#04121f}
+  body.th-light .qq{background:linear-gradient(145deg,rgba(34,211,238,.08),rgba(167,139,250,.06))}
+  body.th-light .qq-num{background:rgba(15,23,42,.06);color:var(--text)}
+
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,"PingFang SC","Noto Sans CJK SC",system-ui,sans-serif;
+    background:radial-gradient(120% 90% at 50% -10%, #141c33 0%, var(--bg) 55%, var(--bg2) 100%);
+    color:var(--text); overflow:hidden;
+  }
+  .page{position:absolute;inset:0;display:flex;flex-direction:column;padding:0 20px;
+    padding-top:calc(18px + env(safe-area-inset-top, 0px));
+    padding-bottom:calc(18px + env(safe-area-inset-bottom, 0px));display:none}
+  .page.show{display:flex}
+
+  header{flex:none;display:flex;align-items:center;gap:10px;padding:6px 2px 0}
+  .logo{width:40px;height:40px;border-radius:12px;flex:none;overflow:hidden;
+    display:grid;place-items:center}
+  .logo img{width:100%;height:100%;object-fit:cover;display:block}
+  .brand{font-size:16px;font-weight:650;letter-spacing:.2px}
+  .brand small{display:block;font-size:10.5px;font-weight:400;color:var(--muted);margin-top:1px;letter-spacing:.4px}
+  .spacer{flex:1}
+  .iconbtn{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--card);
+    color:var(--muted);display:grid;place-items:center;cursor:pointer;-webkit-app-region:no-drag}
+
+  .status{flex:none;display:flex;align-items:center;gap:8px;padding:0 2px;font-size:13px;color:var(--muted)}
+  .pulse{width:8px;height:8px;border-radius:50%;background:var(--ok);position:relative;flex:none}
+  .pulse::after{content:"";position:absolute;inset:-5px;border-radius:50%;background:var(--ok);opacity:.3;
+    animation:pulse 2s ease-out infinite}
+  @keyframes pulse{0%{transform:scale(.5);opacity:.5}70%{transform:scale(1.6);opacity:0}100%{opacity:0}}
+
+  .center{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;min-height:0}
+
+  .device{flex:none;border-radius:22px;padding:20px;position:relative;overflow:hidden;
+    background:linear-gradient(145deg,rgba(34,211,238,.10),rgba(167,139,250,.10)),var(--card);
+    border:1px solid rgba(255,255,255,.11);
+    box-shadow:0 18px 45px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.06)}
+  .device::before{content:"";position:absolute;width:220px;height:220px;border-radius:50%;
+    right:-90px;top:-110px;background:radial-gradient(circle,rgba(34,211,238,.16),transparent 70%)}
+  .dev-head{display:flex;align-items:flex-start;gap:12px;position:relative}
+  .dev-icon{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.07);
+    border:1px solid var(--line);display:grid;place-items:center;flex:none}
+  .dev-icon svg{width:24px;height:24px}
+  .dev-name{font-size:16.5px;font-weight:650;letter-spacing:.2px}
+  .dev-sub{font-size:12px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+  .badge{margin-left:auto;flex:none;font-size:11px;font-weight:600;color:var(--ok);
+    background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.3);border-radius:99px;padding:4px 10px}
+  .connect{width:100%;height:52px;margin-top:18px;border:0;border-radius:15px;cursor:pointer;
+    font-size:16px;font-weight:650;letter-spacing:.5px;color:#04121f;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    box-shadow:0 10px 26px rgba(34,211,238,.25);
+    display:flex;align-items:center;justify-content:center;gap:8px}
+
+  .searching{flex:none;border-radius:22px;padding:30px 20px;text-align:center;
+    background:var(--card);border:1px dashed rgba(255,255,255,.16)}
+  .ring{width:54px;height:54px;margin:0 auto 14px;border-radius:50%;
+    border:2px solid rgba(255,255,255,.09);border-top-color:var(--accent);
+    animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .searching b{font-size:15px;font-weight:600;display:block}
+  .searching p{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.6}
+
+  .alt-row{flex:none;display:flex;gap:12px}
+  .alt{flex:1;height:50px;border-radius:15px;border:1px solid var(--line);background:var(--card);
+    color:var(--text);font-size:14px;font-weight:500;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:8px}
+
+  .menu{flex:none;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+  .mi{display:flex;align-items:center;gap:13px;padding:15px 16px;cursor:pointer;border-bottom:1px solid var(--line)}
+  .mi:last-child{border-bottom:0}
+  .mi:active{background:var(--card2)}
+  .mi-ico{width:34px;height:34px;border-radius:10px;background:var(--card2);display:grid;place-items:center;flex:none}
+  .mi-txt{flex:1;min-width:0}
+  .mi-txt b{font-size:14px;font-weight:550;display:block}
+  .mi-txt small{font-size:11.5px;color:var(--muted);display:block;margin-top:3px}
+  .chev{color:var(--muted2);font-size:18px;font-weight:300}
+  .grow{flex:1;min-height:18px}
+
+  footer{flex:none;margin-top:auto;padding:18px 0 4px;text-align:center;font-size:10.5px;color:var(--muted2);letter-spacing:.3px}
+
+  .subhead{flex:none;display:flex;align-items:center;gap:6px;padding:6px 0 18px}
+  .back{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--card);
+    color:var(--text);display:grid;place-items:center;cursor:pointer;font-size:18px}
+  .subhead h2{font-size:17px;font-weight:650;margin-left:4px}
+
+  .group{border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--card);flex:none}
+  .row{display:flex;align-items:center;gap:12px;padding:15px 16px;border-bottom:1px solid var(--line);font-size:14px}
+  .row:last-child{border-bottom:0}
+  .row .val{color:var(--muted);font-size:13px}
+  .switch{width:44px;height:25px;border-radius:99px;background:#3a4457;position:relative;flex:none;transition:.18s}
+  .switch::after{content:"";position:absolute;top:2.5px;left:2.5px;width:20px;height:20px;border-radius:50%;
+    background:#fff;transition:.18s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .switch.on{background:linear-gradient(135deg,var(--accent),var(--accent2))}
+  .switch.on::after{transform:translateX(19px)}
+
+  .seg{display:flex;gap:8px;margin-top:2px}
+  .opt{flex:1;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card2);
+    color:var(--muted);font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px}
+  .opt.on{color:var(--text);border-color:rgba(34,211,238,.55);background:rgba(34,211,238,.10);font-weight:600}
+  body.th-black .opt.on{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.10)}
+  .opt i{width:12px;height:12px;border-radius:4px;display:block;flex:none;border:1px solid rgba(255,255,255,.2)}
+  .opt .sw-black{background:#000;border-color:#3a3a3f}
+  .opt .sw-blue{background:linear-gradient(135deg,#22D3EE,#A78BFA);border:0}
+  .opt .sw-sys{background:linear-gradient(135deg,#f5f7fb 50%,#0b1226 50%)}
+
+  .area{border-radius:18px;border:1px solid var(--line);background:var(--card);padding:14px}
+  textarea{width:100%;height:110px;background:transparent;border:0;outline:none;color:var(--text);
+    font-family:inherit;font-size:14px;resize:none;line-height:1.6}
+  textarea::placeholder{color:var(--muted2)}
+  .area-foot{display:flex;gap:10px;margin-top:8px}
+  .btn{flex:1;height:46px;border-radius:13px;border:1px solid var(--line);background:var(--card2);
+    color:var(--text);font-size:14px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:7px}
+  .btn.primary{border:0;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#04121f;font-weight:650}
+
+  .qq{border-radius:18px;padding:16px;border:1px solid rgba(34,211,238,.22);
+    background:linear-gradient(145deg,rgba(34,211,238,.08),rgba(167,139,250,.06))}
+  .qq-top{display:flex;align-items:center;gap:10px}
+  .qq-ico{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#12B7F5,#0E8FD6);
+    display:grid;place-items:center;color:#fff;font-size:17px;font-weight:700;flex:none}
+  .qq b{font-size:14.5px;display:block}
+  .qq small{font-size:11.5px;color:var(--muted);display:block;margin-top:2px}
+  .qq-num{margin-top:12px;display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.22);
+    border-radius:12px;padding:11px 14px;font-family:"Cascadia Mono",Consolas,monospace;font-size:16px;
+    letter-spacing:1px;font-weight:600;color:#fff}
+  .qq-num .copy{margin-left:auto;font-size:11.5px;color:var(--accent);font-weight:600;letter-spacing:0;
+    font-family:inherit;border:1px solid rgba(34,211,238,.35);border-radius:8px;padding:5px 10px;background:transparent}
+  .note{font-size:11.5px;color:var(--muted2);margin-top:14px;line-height:1.7;padding:0 2px}
+  .row.gap{flex-direction:column;align-items:stretch;gap:10px}
+
+  .manual{margin-top:12px;display:none;flex-direction:column;gap:10px}
+  .manual.show{display:flex}
+  .manual input{height:48px;border-radius:12px;border:1px solid var(--line);background:#0f1520;
+    color:var(--text);padding:0 14px;font-size:16px;outline:none;-webkit-user-select:text;user-select:text}
+  body.th-light .manual input{background:#fff}
+  .manual input:focus{border-color:var(--accent)}
+</style>
+</head>
+<body>
+  <!-- ================= 一级：首页 ================= -->
+  <div class="page show" id="p-home">
+    <header>
+      <div class="logo"><img src="logo.png" alt=""></div>
+      <div class="brand">Junlira 触控板<small>把手机变成电脑触控板</small></div>
+    </header>
+
+    <div class="center" id="home-center">
+      <div class="status" id="home-status"><span class="pulse"></span>正在寻找电脑…</div>
+      <div id="home-body"></div>
+      <div class="alt-row">
+        <button class="alt" onclick="scan()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="17" height="17"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/></svg>
+          扫一扫
+        </button>
+        <button class="alt" onclick="toggleManual()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="17" height="17"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h10M7 17h4"/></svg>
+          手动输入
+        </button>
+      </div>
+      <div class="manual" id="manual">
+        <input id="addr" type="text" placeholder="电脑地址，如 192.168.1.10:6969" autocomplete="off">
+        <div class="alt-row">
+          <button class="alt" style="flex:1;height:46px" onclick="connectManual()">连接</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="menu">
+      <div class="mi" onclick="showView('feedback')">
+        <div class="mi-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5 8.6 8.6 0 0 1-3.8-.9L3 21l1.9-5.7a8.5 8.5 0 0 1-.9-3.8A8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5z"/></svg>
+        </div>
+        <div class="mi-txt"><b>反馈与交流</b><small>加入 QQ 群 749585167</small></div>
+        <span class="chev">›</span>
+      </div>
+      <div class="mi" onclick="showView('settings')">
+        <div class="mi-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
+        </div>
+        <div class="mi-txt"><b>设置</b><small>外观 · 返回手势 · 横竖屏</small></div>
+        <span class="chev">›</span>
+      </div>
+    </div>
+
+    <footer><span class="ver">v2.0</span> · GPL-3.0 · 基于 Kaia-Alenia/Axon</footer>
+  </div>
+
+  <!-- ================= 设置 ================= -->
+  <div class="page" id="p-settings">
+    <div class="subhead"><button class="back" onclick="showView('home')">‹</button><h2>设置</h2></div>
+    <div class="group">
+      <div class="row gap">
+        <span>外观</span>
+        <div class="seg">
+          <div class="opt" data-theme="black" onclick="setAppearance('black')"><i class="sw-black"></i>黑色</div>
+          <div class="opt" data-theme="blue" onclick="setAppearance('blue')"><i class="sw-blue"></i>蓝色</div>
+          <div class="opt" data-theme="system" onclick="setAppearance('system')"><i class="sw-sys"></i>跟系统</div>
+        </div>
+      </div>
+    </div>
+    <div class="group" style="margin-top:14px">
+      <div class="row" onclick="cycleBackMs()"><span style="flex:1">双击返回间隔</span><span class="val" id="backMsVal">2 秒 ›</span></div>
+      <div class="row" onclick="toggleLandscape()"><span style="flex:1">默认横屏</span><span class="switch" id="swLandscape"></span></div>
+      <div class="row" onclick="toggleRemember()"><span style="flex:1">记住上次电脑</span><span class="switch on" id="swRemember"></span></div>
+    </div>
+    <div class="note">返回动作需要 2 秒内连滑两次才生效，防止边缘误触直接退出。</div>
+    <div class="group" style="margin-top:14px">
+      <div class="row" onclick="clearLast()"><span style="flex:1;color:var(--danger)">清除连接记录</span></div>
+    </div>
+    <div class="grow"></div>
+    <footer><span class="ver">v2.0</span> · GPL-3.0</footer>
+  </div>
+
+  <!-- ================= 反馈 ================= -->
+  <div class="page" id="p-feedback">
+    <div class="subhead"><button class="back" onclick="showView('home')">‹</button><h2>反馈与交流</h2></div>
+    <div class="area">
+      <textarea id="fbText" placeholder="遇到什么问题、想要什么功能，写在这里…"></textarea>
+      <div class="area-foot">
+        <button class="btn" onclick="copyDiag()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="15" height="15"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+          复制诊断信息
+        </button>
+        <button class="btn primary" onclick="shareFeedback()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="15" height="15"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5 8.6 8.6 0 0 1-3.8-.9L3 21l1.9-5.7a8.5 8.5 0 0 1-.9-3.8A8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5z"/></svg>
+          分享反馈
+        </button>
+      </div>
+    </div>
+    <div class="qq" style="margin-top:14px">
+      <div class="qq-top">
+        <div class="qq-ico">Q</div>
+        <div><b>Junlira 交流群</b><small>群里反馈最快，也能直接催功能</small></div>
+      </div>
+      <div class="qq-num">749585167<span class="copy" onclick="copyGroup()">复制群号</span></div>
+    </div>
+    <div class="note">分享反馈会调起系统分享面板，选微信/QQ 发出去；本应用不读取你装了哪些 App。</div>
+    <div class="grow"></div>
+    <footer><span class="ver">v2.0</span> · GPL-3.0</footer>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+  var B = window.Android || null;
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---------- 主题 ----------
+  function applyTheme() {
+    var t = B && B.getTheme ? B.getTheme() : "blue";
+    if (t === "system") {
+      t = (B && B.getSystemDark && B.getSystemDark()) ? "blue" : "light";
+    }
+    document.body.className = t === "black" ? "th-black" : (t === "light" ? "th-light" : "");
+    var opts = document.querySelectorAll(".opt[data-theme]");
+    for (var i = 0; i < opts.length; i++) {
+      var cur = B && B.getTheme ? B.getTheme() : "blue";
+      opts[i].classList.toggle("on", opts[i].getAttribute("data-theme") === cur);
+    }
+  }
+  window.__onSystemTheme = function () { applyTheme(); };
+
+  function setAppearance(t) {
+    if (B && B.setTheme) B.setTheme(t);
+    applyTheme();
+  }
+  window.setAppearance = setAppearance;
+
+  // ---------- 视图 ----------
+  function showView(name) {
+    ["home", "settings", "feedback"].forEach(function (n) {
+      $("p-" + n).classList.toggle("show", n === name);
+    });
+    if (name === "settings") syncSettings();
+  }
+  window.showView = showView;
+
+  // ---------- 连接 ----------
+  function go(host, port, token) {
+    var url = "http://" + host + ":" + (port || 6969) + "/";
+    if (token) url += "?token=" + encodeURIComponent(token);
+    if (B && B.saveLast) B.saveLast(host + ":" + (port || 6969));
+    if (B && B.openUrl) B.openUrl(url);
+    else location.href = url;
+  }
+
+  function renderDevice(d) {
+    $("home-status").innerHTML = '<span class="pulse"></span>已发现 1 台电脑';
+    $("home-body").innerHTML =
+      '<div class="device">' +
+        '<div class="dev-head">' +
+          '<div class="dev-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div>' +
+          '<div><div class="dev-name"></div><div class="dev-sub"></div></div>' +
+          '<span class="badge">在线</span>' +
+        '</div>' +
+        '<button class="connect" onclick="__connect()">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="18" height="18"><path d="M5 12h14M13 6l6 6-6 6"/></svg>连接' +
+        '</button>' +
+      '</div>';
+    var nameEl = document.querySelector(".dev-name");
+    var subEl = document.querySelector(".dev-sub");
+    if (nameEl) nameEl.textContent = d.name || "电脑";
+    if (subEl) subEl.textContent = d.host + " · 端口 " + d.port;
+    window.__connect = function () { go(d.host, d.port, d.token); };
+  }
+
+  function renderSearching(showRetry) {
+    $("home-status").innerHTML = '<span class="pulse" style="background:var(--muted2)"></span>' +
+      (showRetry ? "没找到电脑" : "正在寻找电脑…");
+    $("home-body").innerHTML =
+      '<div class="searching">' +
+        (showRetry ? '' : '<div class="ring"></div>') +
+        '<b>' + (showRetry ? '确认电脑端已启动' : '同一 WiFi 下自动发现') + '</b>' +
+        '<p>' + (showRetry ? '手机和电脑连同一个 WiFi<br>点「重新寻找」再试一次' : '电脑端启动 Junlira 服务后<br>这里会自动出现你的电脑') + '</p>' +
+        (showRetry ? '<button class="connect" style="margin-top:16px;height:44px;font-size:14px" onclick="discover()">重新寻找</button>' : '') +
+      '</div>';
+  }
+
+  function discover() {
+    if (!B || !B.discover) {
+      renderSearching(true);
+      return;
+    }
+    renderSearching(false);
+    // discover 原生侧阻塞约 1.5s，先让页面把“寻找中”画出来
+    setTimeout(function () {
+      var raw = "[]";
+      try { raw = B.discover(); } catch (e) { raw = "[]"; }
+      var list = [];
+      try { list = JSON.parse(raw); } catch (e) { list = []; }
+      if (list.length) {
+        renderDevice(list[0]);
+      } else {
+        // 记住上次电脑时给个快捷入口
+        var last = (B.getLast && B.getLast()) || "";
+        renderSearching(true);
+        if (last && localStorage.getItem("remember") !== "0") {
+          var el = document.querySelector(".searching");
+          if (el) {
+            el.insertAdjacentHTML("beforeend",
+              '<div class="alt" style="margin-top:12px" onclick="__connectLast()">连接上次：' + last + '</div>');
+            window.__connectLast = function () {
+              var a = last.split(":");
+              go(a[0], a[1] || 6969, "");
+            };
+          }
+        }
+      }
+    }, 80);
+  }
+  window.discover = discover;
+
+  function toggleManual() {
+    $("manual").classList.toggle("show");
+  }
+  window.toggleManual = toggleManual;
+
+  function connectManual() {
+    var a = ($("addr").value || "").trim();
+    if (!a) return;
+    var host = a, port = "6969";
+    if (a.indexOf(":") > 0) { var sp = a.split(":"); host = sp[0]; port = sp[1]; }
+    go(host, port, "");
+  }
+  window.connectManual = connectManual;
+
+  function scan() {
+    if (B && B.scan) B.scan();
+    else if (B && B.toast) B.toast("当前环境不支持扫码");
+  }
+  window.scan = scan;
+
+  // ---------- 设置 ----------
+  function syncSettings() {
+    var ms = (B && B.getBackMs) ? B.getBackMs() : 2000;
+    $("backMsVal").textContent = (ms / 1000) + " 秒 ›";
+    $("swLandscape").classList.toggle("on", !!(B && B.getPreferLandscape && B.getPreferLandscape()));
+    $("swRemember").classList.toggle("on", localStorage.getItem("remember") !== "0");
+  }
+  function cycleBackMs() {
+    var cur = (B && B.getBackMs) ? B.getBackMs() : 2000;
+    var next = cur >= 3000 ? 1000 : cur + 1000;
+    if (B && B.setBackMs) B.setBackMs(next);
+    syncSettings();
+  }
+  function toggleLandscape() {
+    if (B && B.setPreferLandscape) {
+      B.setPreferLandscape(!B.getPreferLandscape());
+    }
+    syncSettings();
+  }
+  function toggleRemember() {
+    localStorage.setItem("remember", localStorage.getItem("remember") === "0" ? "1" : "0");
+    syncSettings();
+  }
+  function clearLast() {
+    if (B && B.saveLast) B.saveLast("");
+    if (B && B.toast) B.toast("已清除连接记录");
+  }
+  window.cycleBackMs = cycleBackMs;
+  window.toggleLandscape = toggleLandscape;
+  window.toggleRemember = toggleRemember;
+  window.clearLast = clearLast;
+
+  // ---------- 反馈 ----------
+  function copyDiag() {
+    var d = (B && B.getDiagnostics) ? B.getDiagnostics() : "Junlira 触控板";
+    if (B && B.copyText) B.copyText(d);
+  }
+  function shareFeedback() {
+    var t = ($("fbText").value || "").trim();
+    var diag = (B && B.getDiagnostics) ? B.getDiagnostics() : "";
+    var msg = (t ? t + "\n\n" : "") + diag;
+    if (B && B.shareFeedback) B.shareFeedback(msg);
+  }
+  function copyGroup() {
+    if (B && B.copyText) B.copyText("749585167");
+  }
+  window.copyDiag = copyDiag;
+  window.shareFeedback = shareFeedback;
+  window.copyGroup = copyGroup;
+
+  // ---------- 启动 ----------
+  applyTheme();
+  showView("home");
+  // 版本号统一从构建号读，避免写死
+  var verEls = document.querySelectorAll(".ver");
+  var verText = (B && B.getVersion) ? B.getVersion().split(" ")[0] : "2.0";
+  for (var i = 0; i < verEls.length; i++) verEls[i].textContent = "v" + verText;
+  if (localStorage.getItem("remember") === null) localStorage.setItem("remember", "1");
+  discover();
+})();
+</script>
+</body>
+</html>

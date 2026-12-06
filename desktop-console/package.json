@@ -1,0 +1,8 @@
+﻿{
+  "name": "junlira-console",
+  "version": "1.0.2",
+  "private": true,
+  "description": "Junlira 触控板桌面控制台",
+  "main": "main.js"
+}
+
