@@ -44,3 +44,6 @@ drivers/
 # 控制台运行时与本地安装包（不入库）
 desktop-console/runtime/
 desktop-console/apk/
+
+# 本地运维脚本（含本机网段/适配器信息，不入公开仓库）
+ops/
